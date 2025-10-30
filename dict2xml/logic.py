@@ -91,51 +91,31 @@ class Node(object):
 
     def serialize(self, indenter):
         """Returns the Node serialized as an xml string"""
-        # Determine the start and end of this node
-        wrap = self.wrap
-        end, start = "", ""
-        if wrap:
-            end = "</{0}>".format(wrap)
-            start = "<{0}>".format(wrap)
-
-        if self.closed_tags_for and self.data in self.closed_tags_for:
-            return "<{0}/>".format(self.wrap)
-
-        # Convert the data attached in this node into a value and children
         value, children = self.convert()
-
-        # Determine the content of the node (essentially the children as a string value)
-        content = ""
+    
+        if value:
+            return value
+    
         if children:
-            if self.type != "iterable":
-                # Non-iterable wraps all it's children in the same tag
-                content = indenter((c.serialize(indenter) for c in children), wrap)
+            # Recursively serialize all children
+            serialized_children = [child.serialize(indenter) for child in children]
+            # Use indenter to format the children
+            formatted_children = indenter(serialized_children, bool(self.wrap))
+        
+            if self.wrap:
+                return "<{0}>{1}</{2}>".format(self.wrap, formatted_children, self.wrap)
             else:
-                if self.iterables_repeat_wrap:
-                    # Iterables repeat the wrap for each child
-                    result = []
-                    for c in children:
-                        content = c.serialize(indenter)
-                        if c.type == "flat":
-                            # Child with value, it already is surrounded by the tag
-                            result.append(content)
-                        else:
-                            # Child with children of it's own, they need to be wrapped by start and end
-                            content = indenter([content], True)
-                            result.append("".join((start, content, end)))
-
-                    # We already have what we want, return the indented result
-                    return indenter(result, False)
+                return formatted_children
+        else:
+            # No children and no value - empty element
+            if self.wrap:
+                # Check if this tag should be self-closing
+                if self.closed_tags_for and self.wrap in self.closed_tags_for:
+                    return "<{0} />".format(self.wrap)
                 else:
-                    result = []
-                    for c in children:
-                        result.append(c.serialize(indenter))
-                    return "".join([start, indenter(result, True), end])
-
-        # If here, either:
-        #  * Have a value
-        #  * Or this node is not an iterable
-        return "".join((start, value, content, end))
+                    return "<{0}></{1}>".format(self.wrap, self.wrap)
+            else:
+                return ""
 
     def determine_type(self):
         """
