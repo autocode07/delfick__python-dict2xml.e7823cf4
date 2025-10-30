@@ -67,27 +67,16 @@ class Node(object):
     # A mapping of characters to treat as escapable entities and their replacements
     entities = [("&", "&amp;"), ("<", "&lt;"), (">", "&gt;")]
 
-    def __init__(
-        self,
-        wrap="",
-        tag="",
-        data=None,
-        iterables_repeat_wrap=True,
-        closed_tags_for=None,
-        data_sorter=None,
-    ):
-        self.tag = self.sanitize_element(tag)
-        self.wrap = self.sanitize_element(wrap)
+    def __init__(self, wrap='', tag='', data=None, iterables_repeat_wrap=True,
+        closed_tags_for=None, data_sorter=None):
+        """TODO: Implement this function"""
+        self.wrap = wrap
+        self.tag = tag
         self.data = data
-        self.type = self.determine_type()
-        self.data_sorter = data_sorter if data_sorter is not None else DataSorter()
-        self.closed_tags_for = closed_tags_for
         self.iterables_repeat_wrap = iterables_repeat_wrap
-
-        if self.type == "flat" and isinstance(self.data, str):
-            # Make sure we deal with entities
-            for entity, replacement in self.entities:
-                self.data = self.data.replace(entity, replacement)
+        self.closed_tags_for = closed_tags_for
+        self.data_sorter = data_sorter if data_sorter is not None else DataSorter()
+        self.type = self.determine_type()
 
     def serialize(self, indenter):
         """Returns the Node serialized as an xml string"""
