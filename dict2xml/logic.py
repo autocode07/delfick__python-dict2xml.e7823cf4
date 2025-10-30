@@ -236,7 +236,7 @@ class Node(object):
 class Converter(object):
     """Logic for creating a Node tree and serialising that tree into a string"""
 
-    def __init__(self, wrap=None, indent="  ", newlines=True):
+    def __init__(self, wrap=None, indent='  ', newlines=True):
         """
         wrap: The tag that the everything else will be contained within
         indent: The string that is multiplied at the start of each new line, to represent each level of nesting
@@ -250,47 +250,48 @@ class Converter(object):
 
     def _make_indenter(self):
         """Returns a function that given a list of strings, will return that list as a single, indented, string"""
-        indent = self.indent
-        newlines = self.newlines
+        def indenter(lines, wrap=True):
+            if not self.newlines:
+                return ''.join(lines)
+            
+            if not lines:
+                return ''
+            
+            if wrap:
+                # Add indentation to each line
+                indented_lines = []
+                for line in lines:
+                    if line:
+                        # Split line by newlines and indent each part
+                        parts = line.split('\n')
+                        indented_parts = []
+                        for part in parts:
+                            if part.strip():  # Only indent non-empty lines
+                                indented_parts.append(self.indent + part)
+                            else:
+                                indented_parts.append(part)
+                        indented_lines.append('\n'.join(indented_parts))
+                    else:
+                        indented_lines.append(line)
+                return '\n' + '\n'.join(indented_lines) + '\n'
+            else:
+                return '\n'.join(lines)
+        
+        return indenter
 
-        if not newlines:
-            # No newlines, don't care about indentation
-            ret = lambda nodes, wrapped: "".join(nodes)
-        else:
-            if not indent:
-                indent = ""
-
-            def eachline(nodes):
-                """Yield each line in each node"""
-                for node in nodes:
-                    for line in node.split("\n"):
-                        yield line
-
-            def ret(nodes, wrapped):
-                """
-                Indent nodes depending on value of wrapped and indent
-                If not wrapped, then don't indent
-                Otherwise,
-                    Seperate each child by a newline
-                    and indent each line in the child by one indent unit
-                """
-                if wrapped:
-                    seperator = "\n{0}".format(indent)
-                    surrounding = "\n{0}{{0}}\n".format(indent)
-                else:
-                    seperator = "\n"
-                    surrounding = "{0}"
-                return surrounding.format(seperator.join(eachline(nodes)))
-
-        return ret
-
-    def build(self, data, iterables_repeat_wrap=True, closed_tags_for=None, data_sorter=None):
+    def build(self, data, iterables_repeat_wrap=True, closed_tags_for=None,
+        data_sorter=None):
         """Create a Node tree from the data and return it as a serialized xml string"""
         indenter = self._make_indenter()
-        return Node(
-            wrap=self.wrap,
+        
+        # Create the root node
+        root_node = Node(
+            wrap=self.wrap or '',
+            tag='',
             data=data,
             iterables_repeat_wrap=iterables_repeat_wrap,
             closed_tags_for=closed_tags_for,
-            data_sorter=data_sorter,
-        ).serialize(indenter)
+            data_sorter=data_sorter
+        )
+        
+        return root_node.serialize(indenter)
