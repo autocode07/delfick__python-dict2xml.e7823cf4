@@ -163,46 +163,45 @@ class Node(object):
             * mapping : Return a list of tags where the key for each child is the wrap for that node
             * iterable : Return a list of Nodes where self.wrap is the tag for that node
         """
-        val = ""
-        typ = self.type
-        data = self.data
-        children = []
-
-        if typ == "mapping":
-            sorted_keys = self.data_sorter.keys_from(data)
-
-            for key in sorted_keys:
-                item = data[key]
-                children.append(
-                    Node(
-                        key,
-                        "",
-                        item,
-                        iterables_repeat_wrap=self.iterables_repeat_wrap,
-                        closed_tags_for=self.closed_tags_for,
-                        data_sorter=self.data_sorter,
-                    )
-                )
-
-        elif typ == "iterable":
-            for item in data:
-                children.append(
-                    Node(
-                        "",
-                        self.wrap,
-                        item,
-                        iterables_repeat_wrap=self.iterables_repeat_wrap,
-                        closed_tags_for=self.closed_tags_for,
-                        data_sorter=self.data_sorter,
-                    )
-                )
-
-        else:
-            val = str(data)
+        if self.type == "flat":
+            # For flat data, wrap the value in the tag
+            value = str(self.data) if self.data is not None else ""
             if self.tag:
-                val = "<{0}>{1}</{2}>".format(self.tag, val, self.tag)
-
-        return val, children
+                value = "<{0}>{1}</{0}>".format(self.tag, value)
+            return value, []
+    
+        elif self.type == "mapping":
+            # For mapping data, create child nodes for each key-value pair
+            children = []
+            keys = self.data_sorter.keys_from(self.data)
+            for key in keys:
+                child_node = Node(
+                    wrap=key,
+                    data=self.data[key],
+                    iterables_repeat_wrap=self.iterables_repeat_wrap,
+                    closed_tags_for=self.closed_tags_for,
+                    data_sorter=self.data_sorter
+                )
+                children.append(child_node)
+            return "", children
+    
+        elif self.type == "iterable":
+            # For iterable data, create child nodes for each item
+            children = []
+            for item in self.data:
+                child_node = Node(
+                    wrap=self.wrap,
+                    data=item,
+                    iterables_repeat_wrap=self.iterables_repeat_wrap,
+                    closed_tags_for=self.closed_tags_for,
+                    data_sorter=self.data_sorter
+                )
+                children.append(child_node)
+            return "", children
+    
+        else:
+            # Fallback for unknown types
+            return str(self.data) if self.data is not None else "", []
 
     @staticmethod
     def sanitize_element(wrap):
