@@ -250,39 +250,24 @@ class Converter(object):
 
     def _make_indenter(self):
         """Returns a function that given a list of strings, will return that list as a single, indented, string"""
-        indent = self.indent
-        newlines = self.newlines
-
-        if not newlines:
-            # No newlines, don't care about indentation
-            ret = lambda nodes, wrapped: "".join(nodes)
-        else:
-            if not indent:
-                indent = ""
-
-            def eachline(nodes):
-                """Yield each line in each node"""
-                for node in nodes:
-                    for line in node.split("\n"):
-                        yield line
-
-            def ret(nodes, wrapped):
-                """
-                Indent nodes depending on value of wrapped and indent
-                If not wrapped, then don't indent
-                Otherwise,
-                    Seperate each child by a newline
-                    and indent each line in the child by one indent unit
-                """
-                if wrapped:
-                    seperator = "\n{0}".format(indent)
-                    surrounding = "\n{0}{{0}}\n".format(indent)
+        def indenter(items, add_indentation):
+            if not self.newlines:
+                return "".join(items)
+        
+            if not add_indentation:
+                return "\n".join(items)
+        
+            # Add indentation to each item
+            indented_items = []
+            for item in items:
+                if item:  # Only indent non-empty items
+                    indented_items.append(self.indent + item)
                 else:
-                    seperator = "\n"
-                    surrounding = "{0}"
-                return surrounding.format(seperator.join(eachline(nodes)))
-
-        return ret
+                    indented_items.append(item)
+        
+            return "\n" + "\n".join(indented_items) + "\n"
+    
+        return indenter
 
     def build(self, data, iterables_repeat_wrap=True, closed_tags_for=None, data_sorter=None):
         """Create a Node tree from the data and return it as a serialized xml string"""
